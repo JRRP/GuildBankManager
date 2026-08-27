@@ -32,7 +32,9 @@ Then enable the addon and use `/gbm`.
 4. Mark distribution/layout tabs as **SORTED**.
 5. On a Sorted tab, drag items from your bags or guild bank onto the drop area.
 6. Set the desired stack size, number of slots, and backup multiplier.
-7. Click **SCAN & SORT BANK**.
+7. Click **Preview Plan**, review the dry run, then click **Run Sort**.
+
+The redesigned interface also offers **Preview Plan** for a no-change dry run before **Run Sort**. Use `/gbm preview` while the guild bank is open to jump directly to that analysis.
 
 ## Sorting behavior
 
@@ -46,7 +48,10 @@ Then enable the addon and use `/gbm`.
 
 - **Sort Storage** consolidates partial stacks and orders stored items.
 - **Build Auction List** creates a temporary, exact-quality Auctionator restock list.
+- Auctionator cached prices are shown as optional per-item and total restock estimates.
 - **Manage Profiles** saves, imports, and exports shareable layouts.
+- **Visual Layout** maps configured rules to the guild bank's 14×7 slot grid.
+- **Activity** keeps a reason-labelled history of moves for the current session.
 
 ## Releases
 

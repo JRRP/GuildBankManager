@@ -2,7 +2,7 @@ local ADDON, GBM = ...
 
 local CALLER_ID="GuildBankManager"
 
-local function GetItemTier(itemID,link)
+function GBM:GetItemTier(itemID,link)
     if not C_TradeSkillUI then return nil end
     local tier
     if C_TradeSkillUI.GetItemReagentQualityByItemInfo then
@@ -17,8 +17,32 @@ local function GetItemTier(itemID,link)
     if tier and tier>=1 and tier<=5 then return tier end
 end
 
+function GBM:GetCraftedQualityMarkup(itemID,link,size)
+    size=tonumber(size) or 12
+    link=link or select(2,GetItemInfo(itemID))
+    local atlas=link and link:match("|A:([^:|]+)")
+    if atlas and atlas:find("Quality") then
+        return ("|A:%s:%d:%d|a"):format(atlas,size,size)
+    end
+    local tier=self:GetItemTier(itemID,link)
+    if not tier then return nil end
+    if Professions and Professions.GetChatIconMarkupForQuality then
+        local ok,markup=pcall(Professions.GetChatIconMarkupForQuality,tier,size)
+        if ok and markup then return markup end
+    end
+    return ("|A:Professions-ChatIcon-Quality-Tier%d:%d:%d|a"):format(tier,size,size)
+end
+
 local function AuctionatorAPI()
     return Auctionator and Auctionator.API and Auctionator.API.v1
+end
+
+function GBM:GetAuctionatorPrice(itemID)
+    local api=AuctionatorAPI()
+    if not api or not api.GetAuctionPriceByItemID then return nil end
+    local ok,price=pcall(api.GetAuctionPriceByItemID,CALLER_ID,itemID)
+    price=ok and tonumber(price) or nil
+    return price and price>0 and price or nil
 end
 
 function GBM:BuildRestockList()
@@ -66,7 +90,9 @@ function GBM:BuildRestockList()
             local name,link=GetItemInfo(itemID)
             entry.name=name or entry.name or ("Item "..itemID)
             entry.link=link or entry.link
-            entry.tier=GetItemTier(itemID,entry.link)
+            entry.tier=self:GetItemTier(itemID,entry.link)
+            entry.unitPrice=self:GetAuctionatorPrice(itemID)
+            entry.estimatedCost=entry.unitPrice and entry.unitPrice*entry.missing or nil
             table.insert(result,entry)
         end
     end

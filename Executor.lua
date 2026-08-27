@@ -128,7 +128,7 @@ function GBM:StopExecutor(reason)
         self.executorTicker:Cancel()
         self.executorTicker = nil
     end
-    if self.executing and reason then self:Print(reason) end
+    if self.executing and reason then self:Print(reason); self:LogActivity(reason,"error") end
     self.executing = false
     self.queue = nil
     self.queueIndex = 0
@@ -154,6 +154,8 @@ local function FinishSort()
     GBM.lastSortMoves = processed
     GBM:StopExecutor()
     GBM:Print(("%s complete. %d transaction(s) processed in %d seconds."):format(GBM.lastSortLabel,processed,math.floor(GBM.lastSortDuration)))
+    GBM:LogActivity(("%s completed: %d moves in %d seconds"):format(GBM.lastSortLabel,processed,math.floor(GBM.lastSortDuration)),"success")
+    if GBM.db.options.completionSound and PlaySound then PlaySound(SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_CLOSE or 5274,"Master") end
     if GBM.RefreshUI then GBM:RefreshUI() end
     C_Timer.After(0.5, function()
         if GBM.bankOpen then
@@ -299,6 +301,7 @@ local function PendingFinished()
     -- unlocked slot pair is sufficient confirmation even if Blizzard coalesced
     -- the GUILDBANKBAGSLOTS_CHANGED event.
     if changed and now - p.startedAt >= 0.20 then
+        GBM:LogActivity(("%s — Tab %d:%d → Tab %d:%d"):format(action.why or "Moved item",action.srcTab,action.srcSlot,action.dstTab,action.dstSlot),"move")
         GBM.executorPending = nil
         GBM.executorStalls = 0
         GBM.executorProcessed = GBM.executorProcessed + 1
@@ -477,6 +480,7 @@ function GBM:StartExecutor(plan,planBuilder,label)
     self.executorProcessed = 0
     self.executorTotalMoves = #plan
     self.executorStartedAt = self.sortStartedAt or GetTime()
+    self:LogActivity(("%s started with %d planned move(s)"):format(self.executorLabel,#plan),"start")
     self.executorStalls = 0
     self.executorPending = nil
     local firstAction = plan and plan[1]

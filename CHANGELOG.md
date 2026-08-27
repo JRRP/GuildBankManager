@@ -2,6 +2,14 @@
 
 All notable changes to Guild Bank Manager are documented here.
 
+## 2.0.0
+- Added a dry-run move preview with permission, capacity, duplicate-rule, and layout warnings.
+- Added per-tab stock health, fullness indicators, live desired/current/storage/buy figures, and a visual 14×7 layout.
+- Added searchable item-class sections, stepper controls, item tooltips, and rule reordering.
+- Added profile-change summaries before loading saved layouts.
+- Added a session activity log with reason-labelled moves, a progress bar, cancellation, completion sounds, and a first-run guide.
+- Added Auctionator cached unit prices and estimated total cost to the restock preview, with a clean unavailable-price fallback.
+
 ## 1.1.9
 - Added mode-based colors to guild-tab names, mode buttons, and the selected-tab heading.
 - Refined configured-item rows with improved spacing, alignment, and vertically centered icons and Remove buttons.

@@ -88,6 +88,7 @@ local function CloseGuildBank()
     if not GBM.bankOpen then return end
     GBM.bankOpen = false
     GBM:StopExecutor("Guild bank closed.")
+    if GBM.db.options.autoCloseWithGuildBank and GBM.HideUI then GBM:HideUI() end
 end
 
 events:SetScript("OnEvent", function(_, event, arg1)

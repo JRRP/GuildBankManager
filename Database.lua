@@ -27,7 +27,7 @@ end
 function GBM:InitDB()
     GuildBankManagerDB = GuildBankManagerDB or {}
     local db = GuildBankManagerDB
-    db.version = 8
+    db.version = 9
     db.options = db.options or {
         moveDelay = 0.25,
         returnExcess = true,
@@ -38,6 +38,9 @@ function GBM:InitDB()
     if db.options.backupMultiplier == nil then db.options.backupMultiplier = 2 end
     if not db.options.auctionatorListName then db.options.auctionatorListName = "Guild Bank Restock" end
     if db.options.autoOpenWithGuildBank == nil then db.options.autoOpenWithGuildBank = false end
+    if db.options.autoCloseWithGuildBank == nil then db.options.autoCloseWithGuildBank = false end
+    if db.options.onboardingComplete == nil then db.options.onboardingComplete = false end
+    if db.options.completionSound == nil then db.options.completionSound = true end
     -- Migrate the previous conservative defaults. Preserve any custom value.
     if db.options.moveDelay == 0.35 or db.options.moveDelay == 0.45 or db.options.moveDelay == 0.55 then
         db.options.moveDelay = 0.25
@@ -185,4 +188,12 @@ end
 function GBM:RemoveRule(tab, index)
     local cfg = self.db.tabs[tab]
     if cfg and cfg.rules[index] then table.remove(cfg.rules, index) end
+end
+
+function GBM:MoveRule(tab,index,direction)
+    local cfg=self.db.tabs[tab]
+    local target=index+(direction or 0)
+    if not cfg or not cfg.rules[index] or target<1 or target>#cfg.rules then return false end
+    cfg.rules[index],cfg.rules[target]=cfg.rules[target],cfg.rules[index]
+    return true
 end
