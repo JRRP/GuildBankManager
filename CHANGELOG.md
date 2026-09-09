@@ -2,7 +2,7 @@
 
 All notable changes to Guild Bank Manager are documented here.
 
-## Unreleased
+## 2.1.0
 - Regular sorting now supplies local target slots directly from misplaced/excess stacks and favors a single Storage return over several partial merges; source ties are deterministic across replans.
 - Optimized Storage sorting to fill gaps from misplaced matching stacks while preserving stacks already in their final positions, avoiding shifts through identical item runs.
 - Added hover quantity arrows (1 per click, or 0.5 for backup multipliers) and always-visible reorder arrows that turn gray when unavailable.
