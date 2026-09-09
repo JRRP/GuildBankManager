@@ -91,9 +91,17 @@ local function SortTab(plan,slots)
                 empty=target
             end
             local source
-            for j=i+1,#slots do
+            -- Equal stacks are interchangeable. Leave stacks that already
+            -- match their final slot alone, and fill gaps from the back of
+            -- the misplaced stock instead of shifting an entire item run.
+            for j=#slots,i+1,-1 do
                 local candidate=slots[j]
-                if candidate.itemID==wanted.itemID and candidate.count==wanted.count then source=candidate; break end
+                local final=desired[j]
+                local alreadyCorrect=final and candidate.itemID==final.itemID and candidate.count==final.count
+                if not alreadyCorrect and candidate.itemID==wanted.itemID and candidate.count==wanted.count then
+                    source=candidate
+                    break
+                end
             end
             if not source then return false,"Storage changed while building its sort plan; scan again." end
             Action(plan,"move",source,target,nil,"sort storage by item type and name")

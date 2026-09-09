@@ -2,6 +2,13 @@
 
 All notable changes to Guild Bank Manager are documented here.
 
+## Unreleased
+- Regular sorting now supplies local target slots directly from misplaced/excess stacks and favors a single Storage return over several partial merges; source ties are deterministic across replans.
+- Optimized Storage sorting to fill gaps from misplaced matching stacks while preserving stacks already in their final positions, avoiding shifts through identical item runs.
+- Added hover quantity arrows (1 per click, or 0.5 for backup multipliers) and always-visible reorder arrows that turn gray when unavailable.
+- Applied the Quartermaster interface: left-side bank tabs, a compact rule ledger with shared column headings, and persistent Preview Plan / Run Sort actions.
+- Moved secondary operations and preferences into the Tools menu; retained stock counts, rule reordering, search, and item drop support.
+
 ## 2.0.0
 - Added a dry-run move preview with permission, capacity, duplicate-rule, and layout warnings.
 - Added per-tab stock health, fullness indicators, live desired/current/storage/buy figures, and a visual 14×7 layout.

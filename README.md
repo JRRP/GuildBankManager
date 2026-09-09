@@ -34,6 +34,8 @@ Then enable the addon and use `/gbm`.
 6. Set the desired stack size, number of slots, and backup multiplier.
 7. Click **Preview Plan**, review the dry run, then click **Run Sort**.
 
+The Quartermaster interface places guild-bank tabs on the left and item rules in a compact table. Edit **Per stack**, **Slots**, or **Backup X**, then press Enter to save. Use the row arrows to change physical item order. **Tools** contains storage sorting, the auction list, profiles, visual layout, activity, and preferences.
+
 The redesigned interface also offers **Preview Plan** for a no-change dry run before **Run Sort**. Use `/gbm preview` while the guild bank is open to jump directly to that analysis.
 
 ## Sorting behavior

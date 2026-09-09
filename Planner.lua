@@ -43,7 +43,10 @@ local function FindStorageDestination(state,itemID,amount)
         if aFits then return a.free<b.free end
         return a.free>b.free
     end)
-    local dst=partial[1] or empty
+    -- A partial stack is useful only if it avoids another transaction. Storage
+    -- consolidation is a separate operation; do not fragment a single return.
+    local dst=partial[1]
+    if empty and (not dst or dst.free<amount) then dst=empty end
     if dst then dst.free=nil end
     return dst
 end
@@ -54,8 +57,12 @@ local function SortSources(out, needed)
         local aEnough = a.count >= needed
         local bEnough = b.count >= needed
         if aEnough ~= bEnough then return aEnough end
-        if aEnough then return a.count < b.count end
-        return a.count > b.count
+        if a.count~=b.count then
+            if aEnough then return a.count < b.count end
+            return a.count > b.count
+        end
+        if a.tab~=b.tab then return a.tab<b.tab end
+        return a.slot<b.slot
     end)
     return out
 end
@@ -110,6 +117,26 @@ function GBM:BuildPlan()
     local state=CloneSnapshot(self.bank)
     local plan={}
 
+    local function supplyLocalTargets(src,amount,td,desired)
+        local remaining=amount
+        for slot,wanted in ipairs(desired) do
+            if remaining<=0 then break end
+            local dst=td.slots[slot]
+            if dst~=src and not src.locked and not dst.locked and wanted.itemID==src.itemID
+                and (not dst.itemID or dst.itemID==src.itemID) then
+                local take=math.min(remaining,math.max(0,wanted.count-dst.count))
+                if take>0 then
+                    local kind=take==src.count and "move" or "split"
+                    AddMove(plan,kind,src,dst,kind=="split" and take or nil,"supply configured slot directly from local surplus")
+                    dst.itemID=src.itemID; dst.link=src.link; dst.count=dst.count+take
+                    src.count=src.count-take; remaining=remaining-take
+                    if src.count==0 then src.itemID=nil; src.link=nil end
+                end
+            end
+        end
+        return remaining
+    end
+
     local function returnToStorage(src,amount,reason)
         local remaining=math.min(amount or src.count,src.count)
         while remaining>0 do
@@ -145,7 +172,7 @@ function GBM:BuildPlan()
             for _,rule in ipairs(cfg.rules) do
                 for _=1,rule.slots do
                     if cursor>self.SLOTS_PER_TAB then return nil,("Public tab %d layout exceeds 98 slots."):format(tab) end
-                    desired[cursor]={itemID=rule.itemID,count=rule.stackSize}
+                    desired[cursor]={itemID=rule.itemID,count=math.max(1,math.min(rule.stackSize,select(8,GetItemInfo(rule.itemID)) or rule.stackSize))}
                     cursor=cursor+1
                 end
             end
@@ -160,8 +187,10 @@ function GBM:BuildPlan()
 
                 if s.itemID and d then
                     if s.itemID ~= d.itemID then
-                        -- Wrong item: the configured slot must be cleared completely.
-                        if not returnToStorage(s,s.count,"clear wrong item from configured public slot") then
+                        -- First put misplaced stock straight into a compatible
+                        -- local target; only the remainder needs Storage.
+                        local remaining=supplyLocalTargets(s,s.count,td,desired)
+                        if not returnToStorage(s,remaining,"clear wrong item from configured public slot") then
                             return nil,"Not enough stack capacity in Storage tabs to reorganize configured Public slots."
                         end
                     elseif s.count > d.count then
@@ -169,7 +198,7 @@ function GBM:BuildPlan()
                         -- split only the excess back to Storage.  Moving the entire stack out
                         -- and rebuilding it can oscillate forever when Blizzard settles a split
                         -- or merge differently than the precomputed plan expected.
-                        local excess = s.count - d.count
+                        local excess = supplyLocalTargets(s,s.count-d.count,td,desired)
                         if not returnToStorage(s,excess,"return only excess from public stack") then
                             return nil,"Not enough stack capacity in Storage tabs to return excess from configured Public slots."
                         end
