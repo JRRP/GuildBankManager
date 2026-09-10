@@ -52,6 +52,7 @@ local function RefreshStatus()
 end
 local tabButtons = {}
 local modeButtons = {}
+local modeDropdown, modeMenu, modeDismiss
 local MODE_LABELS={public="SORTED",storage="STORAGE",ignore="IGNORED"}
 local MODE_TEXT_COLORS={
     public={0.39,0.83,0.44},
@@ -112,8 +113,8 @@ local function DarkButton(parent,text)
     b:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
     b:GetHighlightTexture():SetVertexColor(COLORS.accent[1],COLORS.accent[2],COLORS.accent[3],0.22)
     b:SetPushedTextOffset(1,-1)
-    b:HookScript("OnMouseDown",function(self) self:SetBackdropColor(0.06,0.07,0.08,1) end)
-    b:HookScript("OnMouseUp",function(self) self:SetBackdropColor(unpack(self.gbmBaseColor or COLORS.button)) end)
+    b:HookScript("OnMouseDown",function(self) if self:IsEnabled() then self:SetBackdropColor(0.06,0.07,0.08,1) end end)
+    b:HookScript("OnMouseUp",function(self) if self:IsEnabled() then self:SetBackdropColor(unpack(self.gbmBaseColor or COLORS.button)) end end)
     return b
 end
 
@@ -149,13 +150,16 @@ local function PositionArrow(parent,direction)
     AddChevron(b,direction,COLORS.accent,14)
     b:HookScript("OnEnter",function(self) if self:IsEnabled() then for _,arrow in ipairs(self.gbmChevron or {}) do arrow:SetVertexColor(0.35,0.78,1,1) end end end)
     b:HookScript("OnLeave",function(self) if self:IsEnabled() then for _,arrow in ipairs(self.gbmChevron or {}) do arrow:SetVertexColor(unpack(COLORS.accent)) end end end)
-    b:HookScript("OnMouseDown",function(self) for _,arrow in ipairs(self.gbmChevron or {}) do arrow:SetVertexColor(0.85,0.94,1,1) end end)
-    b:HookScript("OnMouseUp",function(self) for _,arrow in ipairs(self.gbmChevron or {}) do arrow:SetVertexColor(0.35,0.78,1,1) end end)
+    b:HookScript("OnMouseDown",function(self) if self:IsEnabled() then for _,arrow in ipairs(self.gbmChevron or {}) do arrow:SetVertexColor(0.85,0.94,1,1) end end end)
+    b:HookScript("OnMouseUp",function(self) if self:IsEnabled() then for _,arrow in ipairs(self.gbmChevron or {}) do arrow:SetVertexColor(0.35,0.78,1,1) end end end)
     b:SetScript("OnDisable",function(self)
+        self:EnableMouse(false)
+        self:SetBackdropColor(unpack(self.gbmBaseColor or COLORS.button))
         self:SetAlpha(1); self:SetBackdropBorderColor(0.25,0.27,0.29,1)
         for _,arrow in ipairs(self.gbmChevron or {}) do arrow:SetVertexColor(0.38,0.40,0.43,1) end
     end)
     b:SetScript("OnEnable",function(self)
+        self:EnableMouse(true)
         self:SetAlpha(1); self:SetBackdropBorderColor(COLORS.accent[1],COLORS.accent[2],COLORS.accent[3],0.75)
         for _,arrow in ipairs(self.gbmChevron or {}) do arrow:SetVertexColor(unpack(COLORS.accent)) end
     end)
@@ -742,6 +746,11 @@ local function RefreshTabButtons()
 end
 
 local function RefreshModeButtons(mode)
+    if modeMenu then modeMenu:Hide(); modeDismiss:Hide() end
+    if modeDropdown then
+        modeDropdown:SetText(MODE_LABELS[mode] or string.upper(mode))
+        modeDropdown:GetFontString():SetTextColor(unpack(MODE_TEXT_COLORS[mode] or COLORS.accent))
+    end
     for m,b in pairs(modeButtons) do
         local color=MODE_TEXT_COLORS[m]
         if b:GetFontString() and color then b:GetFontString():SetTextColor(unpack(color)) end
@@ -769,6 +778,7 @@ function GBM:RefreshUI()
         else
             auctionButton:SetText("BUILD AUCTION LIST")
         end
+        auctionButton:SetWidth(math.max(auctionButton.gbmLabelWidth,auctionButton:GetFontString():GetStringWidth())+24)
     end
     if UI.defaultReserveBox and not UI.defaultReserveBox:HasFocus() then
         UI.defaultReserveBox:SetText(tostring(self.db.options.backupMultiplier or 2))
@@ -776,7 +786,9 @@ function GBM:RefreshUI()
 
     local cfg = self.db.tabs[selectedTab]
     local realName = ActualTabName(selectedTab)
-    tabTitle:SetText(realName .. "  —  " .. (MODE_LABELS[cfg.mode] or string.upper(cfg.mode)))
+    tabTitle:SetText(realName .. "  —")
+    tabTitle:SetWidth(math.min(280,tabTitle:GetStringWidth()+2))
+    tabDesc:SetWidth(672-tabTitle:GetWidth())
     local titleColor=MODE_TEXT_COLORS[cfg.mode]
     if titleColor then tabTitle:SetTextColor(unpack(titleColor)) end
     RefreshModeButtons(cfg.mode)
@@ -786,17 +798,23 @@ function GBM:RefreshUI()
         local desired,current=0,0
         for _,rule in ipairs(cfg.rules) do desired=desired+(rule.stackSize or 1)*(rule.slots or 0); current=current+math.min(CountStock(rule.itemID,"public",selectedTab),(rule.stackSize or 1)*(rule.slots or 0)) end
         local health=desired>0 and math.floor(current/desired*100+0.5) or 100
-        tabDesc:SetText(("%d%% stocked • %d/%d desired units. Rules define physical slot order; unrelated tail slots remain untouched."):format(health,current,desired))
-        local search=CreateFrame("EditBox",nil,content,"BackdropTemplate"); search:SetSize(300,24); search:SetPoint("TOPLEFT",0,-4); search:SetAutoFocus(false)
-        SetBackdrop(search,{0.025,0.03,0.035,1},COLORS.border); search:SetFontObject("ChatFontNormal"); search:SetTextInsets(7,7,0,0); search:SetText(ruleFilter~="" and ruleFilter or "Search rules…")
-        search:SetScript("OnEditFocusGained",function(self) if self:GetText()=="Search rules…" then self:SetText("") end end)
-        search:SetScript("OnEnterPressed",function(self) ruleFilter=strtrim(self:GetText()):lower(); self:ClearFocus(); GBM:RefreshUI() end)
-        local clear=DarkButton(content,"CLEAR"); clear:SetSize(70,24); clear:SetPoint("LEFT",search,"RIGHT",6,0); clear:SetScript("OnClick",function() ruleFilter=""; GBM:RefreshUI() end)
+        tabDesc:SetText(("%d%% stocked • %d/%d desired units."):format(health,current,desired))
+        local showSearch=#cfg.rules>5
+        local headerY=showSearch and -42 or -4
+        if showSearch then
+            local search=CreateFrame("EditBox",nil,content,"BackdropTemplate"); search:SetSize(300,24); search:SetPoint("TOPLEFT",0,-4); search:SetAutoFocus(false)
+            SetBackdrop(search,{0.025,0.03,0.035,1},COLORS.border); search:SetFontObject("ChatFontNormal"); search:SetTextInsets(7,7,0,0); search:SetText(ruleFilter~="" and ruleFilter or "Search rules…")
+            search:SetScript("OnEditFocusGained",function(self) if self:GetText()=="Search rules…" then self:SetText("") end end)
+            search:SetScript("OnEnterPressed",function(self) ruleFilter=strtrim(self:GetText()):lower(); self:ClearFocus(); GBM:RefreshUI() end)
+            local clear=DarkButton(content,"CLEAR"); clear:SetSize(70,24); clear:SetPoint("LEFT",search,"RIGHT",6,0); clear:SetScript("OnClick",function() ruleFilter=""; GBM:RefreshUI() end)
+        else
+            ruleFilter=""
+        end
         for _,column in ipairs({{"Item / physical order",48,246},{"Per stack",310,64},{"Slots",398,64},{"Backup X",486,64},{"To buy",566,52},{"Reorder",628,62}}) do
             local heading=content:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-            heading:SetPoint("TOPLEFT",column[2],-42); heading:SetWidth(column[3]); heading:SetJustifyH(column[2]==48 and "LEFT" or "CENTER"); heading:SetText(column[1])
+            heading:SetPoint("TOPLEFT",column[2],headerY); heading:SetWidth(column[3]); heading:SetJustifyH(column[2]==48 and "LEFT" or "CENTER"); heading:SetText(column[1])
         end
-        local y = -64
+        local y = headerY-22
         local shown=0
         for i,rule in ipairs(cfg.rules) do
             local name=rule.name or ("Item "..rule.itemID)
@@ -812,13 +830,13 @@ function GBM:RefreshUI()
         local drop = DropBox(content); drop:SetPoint("TOPLEFT",0,y-8); y=y-50
         content:SetHeight(math.max(430,-y+20))
     elseif cfg.mode == "storage" then
-        tabDesc:SetText("Unrestricted shared stockpile. No item rules are needed; GBM searches this tab whenever a Sorted tab needs stock.")
+        tabDesc:SetText("Shared stock for Sorted tabs. No item rules needed.")
         local fs = content:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
         fs:SetPoint("TOPLEFT",8,-16); fs:SetWidth(445); fs:SetJustifyH("LEFT")
         fs:SetText("Shared Storage\n\nDump anything here. GBM only removes items when a configured Sorted tab needs them. There is no per-item storage layout.")
         content:SetHeight(430)
     else
-        tabDesc:SetText("GBM never intentionally moves items into or out of this tab.")
+        tabDesc:SetText("No items moved into or out of this tab.")
         local fs = content:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
         fs:SetPoint("TOPLEFT",8,-16); fs:SetWidth(445); fs:SetJustifyH("LEFT")
         fs:SetText("Ignored by Guild Bank Manager\n\nUse this for anything GBM should never touch.")
@@ -833,8 +851,8 @@ local function BuildUI()
 
     UI = CreateFrame("Frame","GuildBankManagerFrame",UIParent,"BackdropTemplate")
     table.insert(UISpecialFrames,"GuildBankManagerFrame")
-    UI:SetSize(1000,668)
-    UI:SetScale(math.min(1,(UIParent:GetWidth()-24)/1000,(UIParent:GetHeight()-24)/668))
+    UI:SetSize(1000,580)
+    UI:SetScale(math.min(1,(UIParent:GetWidth()-24)/1000,(UIParent:GetHeight()-24)/580))
     local savedPosition=GBM.db.options.windowPosition
     if type(savedPosition)=="table" and tonumber(savedPosition.x) and tonumber(savedPosition.y) then
         UI:SetPoint("CENTER",UIParent,"CENTER",tonumber(savedPosition.x),tonumber(savedPosition.y))
@@ -864,17 +882,16 @@ local function BuildUI()
     header:SetPoint("TOPLEFT",1,-1); header:SetPoint("TOPRIGHT",-1,-1); header:SetHeight(30)
     SetBackdrop(header,{0.055,0.06,0.07,1},{0.12,0.14,0.16,1})
     local title=header:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
-    title:SetPoint("LEFT",10,0); title:SetText("Guild Bank Manager"); title:SetTextColor(0.25,0.65,0.95)
-    WindowCloseButton(header,function() UI:Hide() end)
+    title:SetPoint("CENTER",0,0); title:SetJustifyH("CENTER"); title:SetText("Guild Bank Manager"); title:SetTextColor(0.25,0.65,0.95)
+    local mainClose=WindowCloseButton(header,function() UI:Hide() end)
+    mainClose:ClearAllPoints(); mainClose:SetSize(28,28); mainClose:SetPoint("RIGHT",header,"RIGHT",-4,0)
 
-    local tabRail=CreatePanel(UI,14,-44,152,574)
-    local railTitle=tabRail:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    railTitle:SetPoint("TOPLEFT",10,-12); railTitle:SetText("GUILD BANK TABS")
+    local tabRail=CreatePanel(UI,14,-44,152,478)
     -- Keep tab navigation separate from the rule ledger.
     for i = 1, GBM.MAX_TABS do
         local b = DarkButton(UI,"Tab "..i)
-        b:SetSize(140,58)
-        b:SetPoint("TOPLEFT",20,-76-(i-1)*64)
+        b:SetSize(140,53)
+        b:SetPoint("TOPLEFT",20,-50-(i-1)*59)
         b:SetText("Tab "..i)
         b:SetScript("OnClick",function()
             if layoutPanel and layoutPanel:IsShown() then layoutPanel:Hide() end
@@ -884,11 +901,34 @@ local function BuildUI()
         tabButtons[i] = b
     end
 
-    local function ModeButton(text, mode, x)
-        local b = DarkButton(UI,text)
-        b:SetSize(112,27); b:SetPoint("TOPLEFT",x,-89); b:SetText(text)
+    tabTitle = UI:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    tabTitle:SetPoint("TOPLEFT",180,-52); tabTitle:SetJustifyH("LEFT"); tabTitle:SetWordWrap(false)
+
+    modeDropdown=DarkButton(UI,"")
+    modeDropdown:SetSize(104,27); modeDropdown:SetPoint("LEFT",tabTitle,"RIGHT",6,0)
+    local modeLabel=modeDropdown:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    modeLabel:SetPoint("LEFT",10,0)
+    modeDropdown:SetFontString(modeLabel)
+    AddChevron(modeDropdown,"down",COLORS.accent,10)
+    modeDropdown.gbmChevron[1]:ClearAllPoints()
+    modeDropdown.gbmChevron[1]:SetPoint("RIGHT",-9,0)
+    modeDismiss=CreateFrame("Button",nil,UI)
+    modeDismiss:SetAllPoints(UI); modeDismiss:SetFrameLevel(UI:GetFrameLevel()+40); modeDismiss:Hide()
+    modeMenu=CreateFrame("Frame",nil,UI,"BackdropTemplate")
+    modeMenu:SetSize(104,94); modeMenu:SetPoint("TOPLEFT",modeDropdown,"BOTTOMLEFT",0,-2)
+    modeMenu:SetFrameLevel(modeDismiss:GetFrameLevel()+2); modeMenu:EnableMouse(true)
+    SetBackdrop(modeMenu,COLORS.panel,COLORS.border); modeMenu:Hide()
+    modeDismiss:SetScript("OnClick",function() modeMenu:Hide(); modeDismiss:Hide() end)
+    modeDropdown:SetScript("OnClick",function() modeDismiss:Show(); modeMenu:Show() end)
+    UI:HookScript("OnHide",function() modeMenu:Hide(); modeDismiss:Hide() end)
+
+    local function ModeButton(text, mode, row)
+        local b = DarkButton(modeMenu,text)
+        b:SetSize(96,26); b:SetPoint("TOPLEFT",4,-4-(row-1)*30); b:SetText(text)
         b:SetScript("OnClick",function()
+            modeMenu:Hide(); modeDismiss:Hide()
             local cfg=GBM.db.tabs[selectedTab]
+            if cfg.mode==mode then return end
             if cfg.mode=="public" and mode~="public" and #(cfg.rules or {})>0 then
                 StaticPopup_Show("GBM_CONFIRM_TAB_MODE",nil,nil,{
                     tab=selectedTab,mode=mode,count=#cfg.rules,name=ActualTabName(selectedTab),
@@ -900,77 +940,84 @@ local function BuildUI()
         end)
         modeButtons[mode] = b
     end
-    ModeButton("SORTED","public",180)
-    ModeButton("STORAGE","storage",297)
-    ModeButton("IGNORED","ignore",414)
-
-    tabTitle = UI:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
-    tabTitle:SetPoint("TOPLEFT",180,-52); tabTitle:SetWidth(650); tabTitle:SetJustifyH("LEFT"); tabTitle:SetWordWrap(false)
+    ModeButton("SORTED","public",1)
+    ModeButton("STORAGE","storage",2)
+    ModeButton("IGNORED","ignore",3)
 
     tabDesc = UI:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-    tabDesc:SetPoint("TOPLEFT",180,-126); tabDesc:SetWidth(790); tabDesc:SetJustifyH("LEFT"); tabDesc:SetWordWrap(true)
+    tabDesc:SetPoint("LEFT",modeDropdown,"RIGHT",12,0)
+    tabDesc:SetHeight(27); tabDesc:SetJustifyH("LEFT"); tabDesc:SetWordWrap(false)
 
-    local leftPanel = CreatePanel(UI, 180, -166, 806, 404)
+    local leftPanel = CreatePanel(UI, 180, -78, 806, 404)
     local scroll = CreateFrame("ScrollFrame",nil,leftPanel,"UIPanelScrollFrameTemplate")
     SkinScrollFrame(scroll)
     scroll:SetPoint("TOPLEFT",14,-14); scroll:SetPoint("BOTTOMRIGHT",-32,14)
     content = CreateFrame("Frame",nil,scroll); content:SetSize(748,390); scroll:SetScrollChild(content)
 
-    local operationsPanel = CreatePanel(UI, 759, -86, 215, 430)
+    local operationsPanel = CreatePanel(UI, 771, -36, 215, 278)
     operationsPanel:SetFrameLevel(UI:GetFrameLevel()+30); operationsPanel:EnableMouse(true); operationsPanel:Hide()
-    local tools=DarkButton(UI,"TOOLS")
-    tools:SetSize(110,28); tools:SetPoint("TOPRIGHT",-26,-48)
+    local tools=CreateFrame("Button",nil,header)
+    tools:SetSize(28,28); tools:SetPoint("RIGHT",mainClose,"LEFT",-4,0)
+    local gearIcon=tools:CreateTexture(nil,"OVERLAY")
+    gearIcon:SetSize(20,20); gearIcon:SetPoint("CENTER")
+    gearIcon:SetTexture("Interface\\AddOns\\GuildBankManager\\Textures\\GBM-Settings")
+    gearIcon:SetVertexColor(0.82,0.86,0.89,1)
+    tools:SetScript("OnEnter",function(self)
+        gearIcon:SetVertexColor(unpack(COLORS.accent))
+        GameTooltip:SetOwner(self,"ANCHOR_BOTTOM"); GameTooltip:SetText("Settings"); GameTooltip:Show()
+    end)
+    tools:SetScript("OnLeave",function()
+        gearIcon:SetVertexColor(0.82,0.86,0.89,1)
+        GameTooltip:Hide()
+    end)
+    tools:SetScript("OnMouseDown",function() gearIcon:ClearAllPoints(); gearIcon:SetPoint("CENTER",1,-1) end)
+    tools:SetScript("OnMouseUp",function() gearIcon:ClearAllPoints(); gearIcon:SetPoint("CENTER") end)
     tools:SetScript("OnClick",function() operationsPanel:SetShown(not operationsPanel:IsShown()) end)
     UI:HookScript("OnHide",function() operationsPanel:Hide() end)
     local operationsTitle=operationsPanel:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
     operationsTitle:SetPoint("TOPLEFT",14,-14); operationsTitle:SetWidth(187); operationsTitle:SetJustifyH("CENTER")
-    operationsTitle:SetText("Operations"); operationsTitle:SetTextColor(0.25,0.65,0.95)
+    operationsTitle:SetText("Settings"); operationsTitle:SetTextColor(0.25,0.65,0.95)
     local operationsDesc=operationsPanel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     operationsDesc:SetPoint("TOPLEFT",14,-42); operationsDesc:SetWidth(187); operationsDesc:SetJustifyH("CENTER")
-    operationsDesc:SetText("Bank-wide tools and saved layouts")
+    operationsDesc:SetText("Preferences and saved profiles")
 
     local preview=DarkButton(UI,"PREVIEW PLAN")
-    preview:SetSize(154,32); preview:SetPoint("TOPLEFT",658,-584); preview:SetBackdropBorderColor(unpack(COLORS.accent))
+    preview:SetSize(preview:GetFontString():GetStringWidth()+24,32)
     preview:SetScript("OnClick",function() GBM:ShowPlanPreview() end)
 
     local sort=DarkButton(UI,"RUN SORT")
-    sort:SetSize(154,32); sort:SetPoint("TOPLEFT",826,-584); sort:SetBackdropBorderColor(unpack(COLORS.accent))
+    sort:SetSize(154,32); sort:SetPoint("TOPLEFT",826,-496); sort:SetBackdropBorderColor(unpack(COLORS.accent))
     sort:SetScript("OnClick",function() GBM:BeginSort() end)
+    preview:SetPoint("RIGHT",sort,"LEFT",-10,0)
 
-    local hint=UI:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT",184,-586); hint:SetWidth(450); hint:SetJustifyH("LEFT")
-    hint:SetText("Edit a value, then press Enter.\nPreview the move plan before running a sort.")
-
-    local toolsHint=operationsPanel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    toolsHint:SetPoint("TOPLEFT",14,-72); toolsHint:SetWidth(187); toolsHint:SetJustifyH("LEFT")
-    toolsHint:SetText("Preview Plan and Run Sort are always available below the rule list.")
-
-    local storageSort=DarkButton(operationsPanel,"SORT STORAGE")
-    storageSort:SetSize(187,28); storageSort:SetPoint("TOPLEFT",14,-146)
+    local storageSort=DarkButton(UI,"SORT STORAGE")
+    storageSort:SetSize(storageSort:GetFontString():GetStringWidth()+24,32)
     storageSort:SetScript("OnClick",function() GBM:BeginStorageSort() end)
 
-    auctionButton=DarkButton(operationsPanel,"BUILD AUCTION LIST")
-    auctionButton:SetSize(187,34); auctionButton:SetPoint("TOPLEFT",14,-178)
+    auctionButton=DarkButton(UI,"BUILD AUCTION LIST")
+    auctionButton.gbmLabelWidth=auctionButton:GetFontString():GetStringWidth()
+    auctionButton:SetSize(auctionButton.gbmLabelWidth+24,32); auctionButton:SetPoint("RIGHT",preview,"LEFT",-10,0)
+    storageSort:SetPoint("RIGHT",auctionButton,"LEFT",-10,0)
     auctionButton:SetScript("OnClick",function() GBM:BeginAuctionatorRestock(ShowRestockPreview) end)
 
     local divider=operationsPanel:CreateTexture(nil,"ARTWORK")
-    divider:SetColorTexture(0.20,0.22,0.24,1); divider:SetHeight(1); divider:SetPoint("TOPLEFT",14,-216); divider:SetPoint("TOPRIGHT",-14,-216)
+    divider:SetColorTexture(0.20,0.22,0.24,1); divider:SetHeight(1); divider:SetPoint("TOPLEFT",14,-140); divider:SetPoint("TOPRIGHT",-14,-140)
 
-    local grid=DarkButton(operationsPanel,"VISUAL LAYOUT")
-    grid:SetSize(91,28); grid:SetPoint("TOPLEFT",14,-228); grid:SetScript("OnClick",ShowLayoutGrid)
+    local grid=DarkButton(UI,"VISUAL LAYOUT")
+    grid:SetSize(grid:GetFontString():GetStringWidth()+24,32); grid:SetPoint("RIGHT",storageSort,"LEFT",-10,0); grid:SetScript("OnClick",ShowLayoutGrid)
 
     local activity=DarkButton(operationsPanel,"ACTIVITY")
-    activity:SetSize(90,28); activity:SetPoint("LEFT",grid,"RIGHT",6,0); activity:SetScript("OnClick",ShowActivity)
+    activity:SetSize(187,28); activity:SetPoint("TOPLEFT",14,-68); activity:SetScript("OnClick",ShowActivity)
 
     local profiles=DarkButton(operationsPanel,"MANAGE PROFILES")
-    profiles:SetSize(187,28); profiles:SetPoint("TOPLEFT",14,-262)
+    profiles:SetSize(187,28); profiles:SetPoint("TOPLEFT",14,-102)
     profiles:SetScript("OnClick",ToggleProfileManager)
     for _,button in ipairs({storageSort,auctionButton,grid,activity,profiles}) do
         button:HookScript("OnClick",function() operationsPanel:Hide() end)
     end
 
     local autoOpen=CreateFrame("CheckButton",nil,operationsPanel,"BackdropTemplate")
-    autoOpen:SetSize(16,16); autoOpen:SetPoint("TOPLEFT",17,-304)
+    autoOpen:SetSize(16,16); autoOpen:SetPoint("TOPLEFT",17,-156)
     SetBackdrop(autoOpen,{0.045,0.05,0.06,1},COLORS.border)
     autoOpen:SetChecked(GBM.db.options.autoOpenWithGuildBank)
     local autoOpenLabel=operationsPanel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
@@ -994,7 +1041,7 @@ local function BuildUI()
     autoOpen:SetScript("OnLeave",RefreshAutoCheck)
 
     local autoClose=CreateFrame("CheckButton",nil,operationsPanel,"BackdropTemplate")
-    autoClose:SetSize(16,16); autoClose:SetPoint("TOPLEFT",17,-330)
+    autoClose:SetSize(16,16); autoClose:SetPoint("TOPLEFT",17,-182)
     SetBackdrop(autoClose,{0.045,0.05,0.06,1},COLORS.border)
     autoClose:SetChecked(GBM.db.options.autoCloseWithGuildBank)
     local autoCloseLabel=operationsPanel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
@@ -1009,16 +1056,16 @@ local function BuildUI()
     autoClose:SetScript("OnLeave",RefreshAutoCheck)
 
     local sound=CreateFrame("CheckButton",nil,operationsPanel,"BackdropTemplate")
-    sound:SetSize(16,16); sound:SetPoint("TOPLEFT",17,-356); SetBackdrop(sound,{0.045,0.05,0.06,1},COLORS.border); sound:SetChecked(GBM.db.options.completionSound)
+    sound:SetSize(16,16); sound:SetPoint("TOPLEFT",17,-208); SetBackdrop(sound,{0.045,0.05,0.06,1},COLORS.border); sound:SetChecked(GBM.db.options.completionSound)
     local soundLabel=operationsPanel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); soundLabel:SetPoint("LEFT",sound,"RIGHT",7,0); soundLabel:SetText("Completion sound")
     sound:SetHitRectInsets(0,-165,0,0); RefreshAutoCheck(sound)
     sound:SetScript("OnClick",function(self) GBM.db.options.completionSound=not not self:GetChecked(); RefreshAutoCheck(self) end)
     sound:SetScript("OnEnter",function(self) self:SetBackdropBorderColor(unpack(COLORS.accent)) end); sound:SetScript("OnLeave",RefreshAutoCheck)
 
     local reserveLabel=operationsPanel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    reserveLabel:SetPoint("TOPLEFT",17,-392); reserveLabel:SetText("Default backup X")
+    reserveLabel:SetPoint("TOPLEFT",17,-244); reserveLabel:SetText("Default backup X")
     local reserveBox=CreateFrame("EditBox",nil,operationsPanel,"BackdropTemplate")
-    reserveBox:SetSize(46,24); reserveBox:SetPoint("TOPRIGHT",-17,-384); reserveBox:SetAutoFocus(false)
+    reserveBox:SetSize(46,24); reserveBox:SetPoint("TOPRIGHT",-17,-236); reserveBox:SetAutoFocus(false)
     reserveBox:SetFontObject("ChatFontNormal"); reserveBox:SetTextInsets(0,0,0,0); reserveBox:SetJustifyH("CENTER"); reserveBox:SetText(tostring(GBM.db.options.backupMultiplier or 2))
     SetBackdrop(reserveBox,{0.02,0.025,0.03,1},COLORS.border)
     local function SaveDefaultReserve(self)
@@ -1036,7 +1083,7 @@ local function BuildUI()
     -- Dedicated status bar.  The old summary text and status text occupied the
     -- same bottom-left area, which caused messages such as "Guild bank open."
     -- to draw over the summary.  Keep the status in its own panel instead.
-    local statusPanel = CreatePanel(UI, 14, -629, 972, 30)
+    local statusPanel = CreatePanel(UI, 14, -541, 972, 30)
     progressBar=CreateFrame("StatusBar",nil,statusPanel,"BackdropTemplate")
     progressBar:SetPoint("TOPLEFT",1,-1); progressBar:SetPoint("BOTTOMRIGHT",-1,1); progressBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8"); progressBar:SetStatusBarColor(COLORS.accent[1],COLORS.accent[2],COLORS.accent[3],0.22); progressBar:Hide()
     status = statusPanel:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")

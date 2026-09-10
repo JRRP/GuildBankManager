@@ -2,6 +2,14 @@
 
 All notable changes to Guild Bank Manager are documented here.
 
+## 2.1.1
+- Compacted the main window and bank tab list, centered the title-bar controls, and moved tab descriptions beside the mode selector.
+- Replaced mode buttons with a color-coded Sorted / Storage / Ignored dropdown while retaining confirmation before deleting Sorted item rules.
+- Replaced Tools with a settings cog texture and moved Visual Layout, Sort Storage, and Build Auction List into the bottom action row.
+- Show rule search only when more than five rules exist, clearing hidden filters so smaller lists remain fully visible.
+- Prevent disabled reorder arrows from reacting to mouse input and fix dropdown label initialization.
+- Removed redundant helper text and the Preview Plan accent border.
+
 ## 2.1.0
 - Regular sorting now supplies local target slots directly from misplaced/excess stacks and favors a single Storage return over several partial merges; source ties are deterministic across replans.
 - Optimized Storage sorting to fill gaps from misplaced matching stacks while preserving stacks already in their final positions, avoiding shifts through identical item runs.

@@ -2,7 +2,7 @@
 ## Title: Guild Bank Manager
 ## Notes: Guild consumable stock management
 ## Author: Scruzz
-## Version: 2.1.0
+## Version: 2.1.1
 ## IconTexture: Interface\Icons\Achievement_GuildPerk_CashFlow
 ## SavedVariables: GuildBankManagerDB
 ## OptionalDeps: Auctionator
