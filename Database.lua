@@ -139,7 +139,7 @@ function GBM:ImportProfile(name,text)
                     or not stackSize or stackSize<1 or not slots or slots<0 or multiplier<0 or multiplier>100 then
                     return false,"Invalid rule entry."
                 end
-                local itemName,itemLink,_,_,_,_,_,maxStack,_,icon=GetItemInfo(itemID)
+                local itemName,itemLink,_,_,_,_,_,maxStack,_,icon=C_Item.GetItemInfo(itemID)
                 table.insert(tabs[ruleTab].rules,{
                     itemID=itemID,link=itemLink,name=itemName or ("Item "..itemID),icon=icon,
                     stackSize=math.min(stackSize,maxStack or stackSize),slots=slots,reserveMultiplier=multiplier,
@@ -170,8 +170,8 @@ function GBM:AddRule(tab, itemID, itemLink)
     for _, rule in ipairs(cfg.rules) do
         if rule.itemID == itemID then return rule end
     end
-    local name, link, _, _, _, _, _, _, _, icon = GetItemInfo(itemID)
-    local maxStack = select(8, GetItemInfo(itemID)) or 1
+    local name, link, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(itemID)
+    local maxStack = select(8, C_Item.GetItemInfo(itemID)) or 1
     local rule = {
         itemID = itemID,
         link = itemLink or link,

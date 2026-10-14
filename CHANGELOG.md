@@ -2,6 +2,11 @@
 
 All notable changes to Guild Bank Manager are documented here.
 
+## 2.1.2
+- Updated Retail interface metadata for WoW 12.1.5.
+- Replaced removed global GetItemInfo calls with C_Item.GetItemInfo throughout restocking, planners, rule creation/import, and the layout UI.
+- Fixed the error when opening the guild bank with items missing from the restock targets.
+
 ## 2.1.1
 - Compacted the main window and bank tab list, centered the title-bar controls, and moved tab descriptions beside the mode selector.
 - Replaced mode buttons with a color-coded Sorted / Storage / Ignored dropdown while retaining confirmation before deleting Sorted item rules.

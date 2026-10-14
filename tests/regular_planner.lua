@@ -1,6 +1,7 @@
 -- Run from the addon directory: lua tests/regular_planner.lua
 local GBM={SLOTS_PER_TAB=98,MAX_TABS=3,bank={tabs={}},db={tabs={}}}
-function GetItemInfo(id) return "Item "..id,nil,nil,nil,nil,nil,nil,20 end
+C_Item = {}
+function C_Item.GetItemInfo(id) return "Item "..id,nil,nil,nil,nil,nil,nil,20 end
 assert(loadfile("Planner.lua"))("GuildBankManager",GBM)
 
 local function tab(mode,entries)

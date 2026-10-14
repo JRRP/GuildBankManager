@@ -1,6 +1,7 @@
 -- Run from the addon directory with Lua 5.1+: lua tests/storage_planner.lua
 local GBM={SLOTS_PER_TAB=98,MAX_TABS=2,bank={tabs={}}}
-function GetItemInfo(id)
+C_Item = {}
+function C_Item.GetItemInfo(id)
     return ("Item %03d"):format(id),nil,nil,nil,nil,nil,nil,20,nil,nil,nil,1,1
 end
 assert(loadfile("StoragePlanner.lua"))("GuildBankManager",GBM)

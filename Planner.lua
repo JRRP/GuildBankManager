@@ -14,7 +14,7 @@ local function CloneSnapshot(bank)
 end
 
 local function MaxStack(itemID)
-    return select(8,GetItemInfo(itemID)) or 1
+    return select(8,C_Item.GetItemInfo(itemID)) or 1
 end
 
 local function FindStorageDestination(state,itemID,amount)
@@ -172,7 +172,7 @@ function GBM:BuildPlan()
             for _,rule in ipairs(cfg.rules) do
                 for _=1,rule.slots do
                     if cursor>self.SLOTS_PER_TAB then return nil,("Public tab %d layout exceeds 98 slots."):format(tab) end
-                    desired[cursor]={itemID=rule.itemID,count=math.max(1,math.min(rule.stackSize,select(8,GetItemInfo(rule.itemID)) or rule.stackSize))}
+                    desired[cursor]={itemID=rule.itemID,count=math.max(1,math.min(rule.stackSize,select(8,C_Item.GetItemInfo(rule.itemID)) or rule.stackSize))}
                     cursor=cursor+1
                 end
             end
@@ -220,7 +220,7 @@ function GBM:BuildPlan()
                 managedSlots=managedSlots+configuredRule.slots
             end
             for _,rule in ipairs(cfg.rules) do
-                local maxStack=select(8,GetItemInfo(rule.itemID)) or rule.stackSize
+                local maxStack=select(8,C_Item.GetItemInfo(rule.itemID)) or rule.stackSize
                 local wanted=math.max(1,math.min(rule.stackSize,maxStack))
                 for _=1,rule.slots do
                     local dst=td.slots[targetSlot]

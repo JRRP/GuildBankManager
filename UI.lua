@@ -652,7 +652,7 @@ local function ShowLayoutGrid()
                 GameTooltip:AddLine(("Slot %d"):format(self.gbmSlot or 0),1,1,1)
                 if self.gbmDesired then GameTooltip:AddLine(("Target: %s × %d"):format(self.gbmDesired.name or ("Item "..self.gbmDesired.itemID),self.gbmDesired.stackSize or 1),0.35,0.78,1) else GameTooltip:AddLine("Not managed by this layout",0.65,0.68,0.72) end
                 if self.gbmActual and self.gbmActual.itemID then
-                    local name=GetItemInfo(self.gbmActual.itemID) or ("Item "..self.gbmActual.itemID)
+                    local name=C_Item.GetItemInfo(self.gbmActual.itemID) or ("Item "..self.gbmActual.itemID)
                     GameTooltip:AddLine(("Current: %s × %d"):format(name,self.gbmActual.count or 0),1,1,1)
                 else GameTooltip:AddLine("Current: Empty",0.65,0.68,0.72) end
                 GameTooltip:AddLine(self.gbmStateText or "",unpack(self.gbmStateColor or {1,1,1})); GameTooltip:Show()

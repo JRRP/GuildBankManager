@@ -19,7 +19,7 @@ end
 
 function GBM:GetCraftedQualityMarkup(itemID,link,size)
     size=tonumber(size) or 12
-    link=link or select(2,GetItemInfo(itemID))
+    link=link or select(2,C_Item.GetItemInfo(itemID))
     local atlas=link and link:match("|A:([^:|]+)")
     if atlas and atlas:find("Quality") then
         return ("|A:%s:%d:%d|a"):format(atlas,size,size)
@@ -87,7 +87,7 @@ function GBM:BuildRestockList()
         entry.totalTarget=entry.publicTarget+entry.storageTarget
         entry.missing=math.max(0,entry.totalTarget-entry.current)
         if entry.missing>0 then
-            local name,link=GetItemInfo(itemID)
+            local name,link=C_Item.GetItemInfo(itemID)
             entry.name=name or entry.name or ("Item "..itemID)
             entry.link=link or entry.link
             entry.tier=self:GetItemTier(itemID,entry.link)

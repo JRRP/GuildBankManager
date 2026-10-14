@@ -2,7 +2,7 @@ local ADDON, GBM = ...
 _G[ADDON] = GBM
 
 GBM.name = ADDON
-GBM.version = "2.1.1"
+GBM.version = "2.1.2"
 GBM.MAX_TABS = 8
 GBM.SLOTS_PER_TAB = 98
 

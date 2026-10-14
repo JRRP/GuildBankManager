@@ -10,7 +10,7 @@ local function MoveWhole(src,dst)
 end
 
 local function ItemKey(slot)
-    local name,_,_,_,_,_,_,_,_,_,_,classID,subclassID=GetItemInfo(slot.itemID)
+    local name,_,_,_,_,_,_,_,_,_,_,classID,subclassID=C_Item.GetItemInfo(slot.itemID)
     if not name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(slot.itemID) end
     return classID or 999,subclassID or 999,(name or ("item "..slot.itemID)):lower(),slot.itemID
 end
@@ -47,7 +47,7 @@ local function ConsolidateTab(plan,slots)
             end
         end
         for itemID,stacks in pairs(byItem) do
-            local maxStack=select(8,GetItemInfo(itemID)) or 1
+            local maxStack=select(8,C_Item.GetItemInfo(itemID)) or 1
             local partial={}
             for _,slot in ipairs(stacks) do if slot.count<maxStack then table.insert(partial,slot) end end
             if #partial>1 then
