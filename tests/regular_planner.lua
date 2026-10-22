@@ -33,7 +33,7 @@ local function apply(a)
     src.count=src.count-n
     if src.count==0 then src.itemID=nil end
 end
-local function run(rules,public,storage,replan)
+local function run(rules,public,storage,replan,expectedCounts)
     GBM.db.tabs={[1]={mode="public",rules=rules},[2]={mode="storage",rules={}},[3]={mode="ignore",rules={}}}
     GBM.bank.tabs={[1]=tab("public",public),[2]=tab("storage",storage),[3]=tab("ignore",{[1]={99,7}})}
     local before=totals()
@@ -60,7 +60,8 @@ local function run(rules,public,storage,replan)
         configured[r.itemID]=true
         for _=1,r.slots do
             local s=GBM.bank.tabs[1].slots[slot]
-            assert(s.itemID==r.itemID and s.count==math.min(20,r.stackSize),"wrong target")
+            local expected=expectedCounts and expectedCounts[slot] or math.min(20,r.stackSize)
+            assert(s.count==expected and (expected==0 and not s.itemID or s.itemID==r.itemID),"wrong target")
             slot=slot+1
         end
     end
@@ -76,6 +77,12 @@ end
 
 local rules={{itemID=1,stackSize=10,slots=2}}
 for _,replan in ipairs({false,true}) do
+    assert(run(rules,{},{{1,19}},replan,{10,9})==2,"one-item shortage should preserve partial fills")
+    assert(run(rules,{{1,6}},{{1,2}},replan,{8,0})==1,"top up with remaining stock")
+    assert(run(rules,{}, {},replan,{0,0})==0,"empty stock should be a no-op")
+    assert(run(rules,{[5]={1,7}},{{1,2}},replan,{9,0})==2,"consume local and Storage stock")
+    assert(run({{itemID=1,stackSize=10,slots=1},{itemID=2,stackSize=10,slots=1}},
+        {},{{2,10}},replan,{0,10})==1,"missing item must not block later rules")
     assert(run(rules,{{1,14},{1,6}},{},replan)==1,"local excess should top up directly")
     assert(run(rules,{{1,6},{1,14}},{},replan)==1,"backward top-up")
     assert(run(rules,{{1,10},{1,10}},{},replan)==0,"correct stacks moved")

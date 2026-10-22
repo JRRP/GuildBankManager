@@ -606,7 +606,7 @@ function GBM:ShowPlanPreview()
             table.insert(lines,("%d. %s%s — Tab %d:%d → Tab %d:%d"):format(i,action.kind,action.amount and (" "..action.amount) or "",action.srcTab,action.srcSlot,action.dstTab,action.dstSlot))
             table.insert(lines,"    "..(action.why or "bank organization"))
         end
-        if plan and #plan==0 then table.insert(lines,"The bank already matches every configured rule. Nice.") end
+        if plan and #plan==0 then table.insert(lines,"No more sorting moves needed with available stock.") end
         previewPanel.textBox:SetText(table.concat(lines,"\n")); previewPanel:Show()
     end)
 end

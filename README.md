@@ -43,6 +43,7 @@ The redesigned interface also offers **Preview Plan** for a no-change dry run be
 - Correct Sorted stacks are left alone.
 - Incorrect or excess Sorted stacks are returned to available Storage space.
 - Sorted slots are filled from the combined inventory of all Storage tabs.
+- Rules are stock targets: when supplies run short, sorting fills as much as available and continues with the remaining rules.
 - Storage itself has no per-item layout rules.
 - Ignored tabs are excluded.
 

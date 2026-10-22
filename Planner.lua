@@ -234,7 +234,9 @@ function GBM:BuildPlan()
                             local sources=FindSources(state,rule.itemID,need,tab,managedSlots)
                             local src=sources[1]
                             if not src then
-                                return nil,("Storage is short %d of %s for Public tab %d."):format(need,rule.link or rule.name or ("item:"..rule.itemID),tab)
+                                -- Rules are targets, not minimum stock requirements.
+                                -- Keep partial fills and continue with the remaining slots/rules.
+                                break
                             end
                             local take=math.min(need,src.count)
                             if not dst.itemID then
@@ -315,7 +317,7 @@ function GBM:BeginSort()
             GBM.lastSortMoves=0
             GBM.sortOriginalTab=nil
             GBM.sortStartedAt=nil
-            GBM:Print("Bank already matches the configured layout.")
+            GBM:Print("No more sorting moves needed with available stock.")
             if GBM.RefreshUI then GBM:RefreshUI() end
             return
         end

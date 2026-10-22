@@ -2,6 +2,11 @@
 
 All notable changes to Guild Bank Manager are documented here.
 
+## 2.1.3
+- Sorting now fills configured slots with as much stock as available and continues with remaining rules instead of cancelling when Storage is short.
+- Updated sort and preview messages to account for partially filled stock targets.
+- Added regression coverage for partial fills, empty stock, local stock, and continuing after a shortage.
+
 ## 2.1.2
 - Updated Retail interface metadata for WoW 12.1.5.
 - Replaced removed global GetItemInfo calls with C_Item.GetItemInfo throughout restocking, planners, rule creation/import, and the layout UI.
