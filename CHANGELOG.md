@@ -2,6 +2,11 @@
 
 All notable changes to Guild Bank Manager are documented here.
 
+## 2.1.4
+- Updated Retail interface metadata for WoW 12.1.7.
+- Reviewed bank and item API compatibility; no sorting or restocking changes were needed.
+- Synchronized the internal addon version with the release version.
+
 ## 2.1.3
 - Sorting now fills configured slots with as much stock as available and continues with remaining rules instead of cancelling when Storage is short.
 - Updated sort and preview messages to account for partially filled stock targets.
